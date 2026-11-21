@@ -1,0 +1,67 @@
+{
+  "A-n32-k5": {
+    "path": "data/benchmarks/A-n32-k5.vrp",
+    "max_vehicles": 5,
+    "bks": 784.0,
+    "reference_route_count": 5,
+    "reference_solution": "data/benchmarks/A-n32-k5.sol",
+    "instance_url": "https://galgos.inf.puc-rio.br/cvrplib/en/download/instance/4",
+    "solution_url": "https://galgos.inf.puc-rio.br/cvrplib/en/download/bks/4",
+    "retrieved_on": "2026-11-21",
+    "independently_validated": true
+  },
+  "A-n45-k6": {
+    "path": "data/benchmarks/A-n45-k6.vrp",
+    "max_vehicles": 6,
+    "bks": 944.0,
+    "reference_route_count": 6,
+    "reference_solution": "data/benchmarks/A-n45-k6.sol",
+    "instance_url": "https://galgos.inf.puc-rio.br/cvrplib/en/download/instance/16",
+    "solution_url": "https://galgos.inf.puc-rio.br/cvrplib/en/download/bks/16",
+    "retrieved_on": "2026-11-21",
+    "independently_validated": true
+  },
+  "A-n60-k9": {
+    "path": "data/benchmarks/A-n60-k9.vrp",
+    "max_vehicles": 9,
+    "bks": 1354.0,
+    "reference_route_count": 9,
+    "reference_solution": "data/benchmarks/A-n60-k9.sol",
+    "instance_url": "https://galgos.inf.puc-rio.br/cvrplib/en/download/instance/23",
+    "solution_url": "https://galgos.inf.puc-rio.br/cvrplib/en/download/bks/23",
+    "retrieved_on": "2026-11-21",
+    "independently_validated": true
+  },
+  "A-n80-k10": {
+    "path": "data/benchmarks/A-n80-k10.vrp",
+    "max_vehicles": 10,
+    "bks": 1763.0,
+    "reference_route_count": 10,
+    "reference_solution": "data/benchmarks/A-n80-k10.sol",
+    "instance_url": "https://galgos.inf.puc-rio.br/cvrplib/en/download/instance/31",
+    "solution_url": "https://galgos.inf.puc-rio.br/cvrplib/en/download/bks/31",
+    "retrieved_on": "2026-11-21",
+    "independently_validated": true
+  },
+  "tiny_7": {
+    "path": "data/tiny/tiny_7.json",
+    "optimum": 2969.0880905809317,
+    "method": "all permutations + optimal fixed-order Split",
+    "evidence": "results/exact/tiny_7.json",
+    "independently_validated": true
+  },
+  "tiny_8": {
+    "path": "data/tiny/tiny_8.json",
+    "optimum": 2408.426663648748,
+    "method": "all permutations + optimal fixed-order Split",
+    "evidence": "results/exact/tiny_8.json",
+    "independently_validated": true
+  },
+  "tiny_9": {
+    "path": "data/tiny/tiny_9.json",
+    "optimum": 2793.117738319708,
+    "method": "all permutations + optimal fixed-order Split",
+    "evidence": "results/exact/tiny_9.json",
+    "independently_validated": true
+  }
+}

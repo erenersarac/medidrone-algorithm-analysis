@@ -1,3 +1,199 @@
 # MediDrone
 
-Course project for Analysis of Algorithms.
+CMP3005 Analysis of Algorithms term project, 2026–27.
+
+We compare Clarke–Wright, Tabu Search, and a genetic algorithm for capacitated
+vehicle routing. The algorithms are written in Python. The GA decodes customer
+permutations with Split; TS uses relocate, swap, 2-opt, and 2-opt* moves.
+
+Team: Eren Ersaraç, Yusuf Şamil Seyfioğlu, Barış Dokgöz.
+
+## Run locally
+
+Tested with Python 3.12.14. Run commands from the repository root.
+
+```bash
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m pytest -q
+```
+
+The existing `.venv` on the development machine is ready to use. The solvers use
+only the standard library; NumPy and Matplotlib are used for analysis and plots.
+
+## Files
+
+| Directory | Contents |
+| --- | --- |
+| `src/` | Input parser/generator, solvers, move deltas, shared timing, independent validator |
+| `tests/` | Split versus exhaustive cuts, move deltas versus recomputation, invalid solutions, solver and experiment checks |
+| `configs/` | Algorithm parameters, datasets, seeds, time budgets |
+| `data/` | Four benchmarks, tiny and tuning instances, reference costs and sources |
+| `experiments/` | Run collection, summaries, plots, timing and sensitivity studies |
+| `results/` | Raw runs, routes, improvement traces, exact solutions, generated tables and figures |
+| `docs/PLAN.md` | Decisions, progress, and remaining submission work |
+
+The final team instance is pending the three student-ID suffixes. Configuration
+values are development settings; parameter tuning and final evaluation are pending.
+Directories named `smoke` or `pilot` contain implementation checks, not final results.
+
+## Data and exact references
+
+The four Augerat inputs and reference solutions come from
+[CVRPLIB](https://galgos.inf.puc-rio.br/cvrplib/en/instances).
+`data/references.json` records their sources, retrieval date, fleet limits, costs,
+and independently checked route counts. Benchmark distances use `floor(d + 0.5)`.
+Generated instances use unrounded Euclidean distances plus 150 for each edge
+crossing the x=500 boundary. The depot belongs to the x>=500 side.
+
+The saved 7-, 8-, and 9-customer instances have exact references obtained by
+enumerating every permutation and optimally splitting each one. To recompute one
+into a new file:
+
+```bash
+python -m src.exact --instance data/tiny/tiny_7.json --output results/recheck/tiny_7.json
+```
+
+Use `tiny_8` and `tiny_9` in both paths for the other two. A fixed permutation's
+Split optimum is not necessarily the global routing optimum.
+
+Tiny and tuning data are already saved. The generator accepts `--dataset tiny`,
+`--dataset tuning`, or `--dataset team` and refuses to overwrite existing inputs.
+After recording the real team seed in `configs/experiment.json`:
+
+```bash
+python -m src.instances generate --config configs/experiment.json --dataset team
+```
+
+## Experiments
+
+A short check on the two benchmark sizes:
+
+```bash
+python -m experiments.run --phase smoke --instances data/benchmarks/A-n32-k5.vrp data/benchmarks/A-n80-k10.vrp --seconds 2 --output results/smoke-new
+python -m experiments.analyze --results results/smoke-new
+python -m experiments.plots --results results/smoke-new
+```
+
+Each run saves its fully resolved parameters and seed in `runs.csv`. `solutions.jsonl`
+contains routes, and `traces.jsonl` contains the first feasible solution and later
+improvements. Parsing and common distance construction happen before the budget;
+CW initialization, GA population construction, and TS preprocessing happen inside it.
+Every returned solution is independently checked against the raw input.
+Table and figure commands recheck the saved routes, costs, and trace consistency.
+GA diagnostics record completed Split evaluations by branch and actual population
+sizes. TS diagnostics identify a compressed CW start, initial overload, candidate
+evaluations, tabu resets, and final penalty. Actual budget overruns are recorded.
+
+To check a saved solution separately:
+
+```bash
+python -m src.validate --instance data/tiny/tiny_7.json --solution results/exact/tiny_7.json
+python -m src.validate --instance data/benchmarks/A-n32-k5.vrp --solution results/smoke-initial/solutions.jsonl --run-id A-n32-k5-ts-42
+```
+
+The checker reads the raw instance itself and returns a nonzero exit status for
+an invalid solution.
+
+Failed attempts remain in the CSV with `status=invalid` and a reason. Their costs
+are excluded from summary statistics, which also report successful/attempted runs.
+CW is run once per input. GA and TS use the same configured budgets and seed lists.
+Solver errors retain the diagnostic incumbent/trace, are marked invalid, and stop
+the batch after saving the failed record. A normal timeout without feasibility is
+recorded and the batch continues. An invalid raw CW baseline is retained separately
+from any feasible result; the summary includes its raw cost and route count.
+
+Tune on A-n32-k5 and the separate 60-customer synthetic instance:
+
+```bash
+python -m experiments.run --phase tuning --seconds 10 --output results/tuning-new
+python -m experiments.sensitivity --algorithm ts --values 5 8 12 16 --seconds 10 --output results/tenure-study
+python -m experiments.plots --results results/tenure-study --kind sensitivity
+```
+
+The sensitivity command changes fixed TS tenure. For GA, use `--algorithm ga` and
+population sizes such as `--values 30 50 80`. All other settings stay fixed. The
+synthetic tuning input has no known optimum, so its figure shows cost, not a gap.
+Choose parameters using both tuning instances; do not pool their raw costs.
+Other supported studies are GA `crossover_rate`, `mutation_rate`, `elite_count`,
+and TS `candidate_count`, `penalty_initial`, `penalty_window`. For example:
+
+```bash
+python -m experiments.sensitivity --algorithm ga --parameter mutation_rate --values 0.1 0.2 0.4 --seconds 10 --output results/mutation-study
+python -m experiments.plots --results results/mutation-study --kind sensitivity
+```
+
+Tuning seed overrides cannot use reserved final seeds. Unknown algorithm config
+keys are rejected, so a misspelled parameter cannot silently use a default.
+
+Once parameters are frozen and the actual team data exist:
+
+```bash
+python -m experiments.run --phase final
+python -m experiments.analyze --results results/final
+python -m experiments.plots --results results/final
+```
+
+Final runs use ten seeds, 30 seconds through 50 customers and 60 seconds above
+that. The four benchmarks plus team instance allocate 80 minutes to GA/TS;
+the tiny runs and other studies take additional time. Run timing experiments
+serially on an otherwise idle machine. Output folders must be new.
+
+Generate the unsolved team-instance figure for M1 after generating the real data:
+
+```bash
+python -m experiments.plots --kind instance --input data/team/medidrone_team.json --output results/team-instance.png
+```
+
+Compare the crossing penalty on exactly the same customers and demands:
+
+```bash
+python -m experiments.run --phase penalty --output results/penalty
+python -m experiments.analyze --results results/penalty
+python -m experiments.plots --results results/penalty --kind penalty
+```
+
+This saves P=0 and P=150 copies of the actual team data under the output folder,
+then uses matching seeds, parameters, and budgets for both. The summary includes
+crossing edges, routes that cross, and distance without the penalty. Total costs
+belong to different objectives and must not be treated as a common BKS gap.
+For a pipeline check before team data exist, explicitly pass a generated input
+with `--instances`, a short `--seconds` budget, and `--seeds`. Such a run is a pilot.
+
+## Tables and figures
+
+These commands regenerate outputs from saved records without rerunning solvers:
+
+| Output | Command |
+| --- | --- |
+| Cost, runtime, gap, success count, tiny optimum hits | `python -m experiments.analyze --results results/final` |
+| Convergence | `python -m experiments.plots --results results/final --kind convergence` |
+| Best routes | `python -m experiments.plots --results results/final --kind routes` |
+| One instance's routes | `python -m experiments.plots --results results/final --kind routes --instance medidrone_team` |
+| Sensitivity table and figures | `python -m experiments.plots --results results/tenure-study --kind sensitivity` |
+| Penalty comparison and routes | `python -m experiments.plots --results results/penalty --kind penalty` |
+| Timing slopes and figures | `python -m experiments.plots --results results/complexity --kind complexity` |
+
+Convergence uses post-step interpolation on a common time grid. Values are absent
+before feasibility and held through the budget after the final improvement.
+The median starts when every successful run has a feasible value; the legend
+states the number of successful runs.
+
+Collect fixed-work timing samples separately:
+
+```bash
+python -m experiments.complexity --sizes 50 100 200 400 800 --iterations 20 --repeats 3 --output results/complexity
+python -m experiments.plots --results results/complexity --kind complexity
+```
+
+Initialization is recorded separately. Incomplete iteration targets are excluded
+from slope fitting. Delta and full evaluation replay the same candidate moves
+from the same state; full evaluation includes route copying, move application,
+and rescoring. The saved pilot uses fewer sizes/iterations and is only a check
+of this measurement path. Full measurements, theory, report, and slides remain
+to be completed.
+
+The review checks in `results/review-*` include all four benchmarks and all three
+tiny inputs, parameter and penalty pipelines, and fixed-work sizes 50–800. They
+are development evidence, not the final ten-seed study or tuned parameters.

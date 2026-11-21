@@ -1,0 +1,24 @@
+{
+  "instance": "tiny_9",
+  "method": "all permutations + optimal fixed-order Split",
+  "permutations": 362880,
+  "runtime_seconds": 5.225750792073086,
+  "feasible": true,
+  "optimal": true,
+  "cost": 2793.117738319708,
+  "routes": [
+    [
+      1,
+      3,
+      9,
+      4
+    ],
+    [
+      2,
+      5,
+      7,
+      8,
+      6
+    ]
+  ]
+}

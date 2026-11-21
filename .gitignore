@@ -17,3 +17,9 @@
 
 # Logs
 *.log
+
+# Python environment and generated caches
+.venv/
+__pycache__/
+.pytest_cache/
+*.py[cod]

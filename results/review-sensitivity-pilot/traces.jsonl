@@ -1,0 +1,12 @@
+{"run_id": "A-n32-k5-ga-0.1-1001", "elapsed_seconds": 0.00036945799365639687, "iteration": 0, "best_cost": 842}
+{"run_id": "A-n32-k5-ga-0.1-1002", "elapsed_seconds": 0.0003242921084165573, "iteration": 0, "best_cost": 842}
+{"run_id": "A-n32-k5-ga-0.1-1003", "elapsed_seconds": 0.00042533385567367077, "iteration": 0, "best_cost": 842}
+{"run_id": "tuning_60-ga-0.1-1001", "elapsed_seconds": 0.001135458005592227, "iteration": 0, "best_cost": 10999.988410679527}
+{"run_id": "tuning_60-ga-0.1-1002", "elapsed_seconds": 0.0010451669804751873, "iteration": 0, "best_cost": 10999.988410679527}
+{"run_id": "tuning_60-ga-0.1-1003", "elapsed_seconds": 0.0010710828937590122, "iteration": 0, "best_cost": 10999.988410679527}
+{"run_id": "A-n32-k5-ga-0.3-1001", "elapsed_seconds": 0.00031387503258883953, "iteration": 0, "best_cost": 842}
+{"run_id": "A-n32-k5-ga-0.3-1002", "elapsed_seconds": 0.0003172080032527447, "iteration": 0, "best_cost": 842}
+{"run_id": "A-n32-k5-ga-0.3-1003", "elapsed_seconds": 0.0003080421593040228, "iteration": 0, "best_cost": 842}
+{"run_id": "tuning_60-ga-0.3-1001", "elapsed_seconds": 0.0010832501575350761, "iteration": 0, "best_cost": 10999.988410679527}
+{"run_id": "tuning_60-ga-0.3-1002", "elapsed_seconds": 0.0010963331442326307, "iteration": 0, "best_cost": 10999.988410679527}
+{"run_id": "tuning_60-ga-0.3-1003", "elapsed_seconds": 0.0011237089056521654, "iteration": 0, "best_cost": 10999.988410679527}
