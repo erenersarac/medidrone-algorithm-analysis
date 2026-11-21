@@ -1,0 +1,19 @@
+# macOS
+.DS_Store
+._*
+
+# Local environment and credentials
+.env
+.env.*
+!.env.example
+!.env.sample
+*.pem
+*.key
+
+# Editor temporary files
+*.swp
+*.swo
+*~
+
+# Logs
+*.log
