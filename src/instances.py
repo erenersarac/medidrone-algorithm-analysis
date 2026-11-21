@@ -164,14 +164,19 @@ def read_vrp(path):
                     int(headers["CAPACITY"]), k, original_ids=ids)
 
 
-def write_instance(instance, path):
-    data = {
+def instance_data(instance):
+    """Serializable input fields, without the derived distance matrix."""
+    return {
         "name": instance.name, "coordinates": instance.coordinates,
         "demands": instance.demands, "capacity": instance.capacity,
         "max_vehicles": instance.max_vehicles, "distance_mode": instance.distance_mode,
         "crossing_penalty": instance.crossing_penalty, "sides": instance.sides,
         "original_ids": instance.original_ids, "metadata": instance.metadata,
     }
+
+
+def write_instance(instance, path):
+    data = instance_data(instance)
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(data, indent=2, allow_nan=False) + "\n")

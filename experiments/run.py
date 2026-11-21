@@ -129,14 +129,15 @@ def run_one(path, algorithm, seed, seconds, parameters, max_iters=None):
         return row, solution_record, [asdict(event) for event in result.trace]
     except Exception as error:
         reason = "no_feasible:time_limit" if isinstance(error, BudgetExpired) else f"error:{type(error).__name__}: {error}"
+        elapsed = deadline.elapsed()
         return {
             "instance": instance.name, "algorithm": algorithm, "seed": seed,
-            "budget_seconds": seconds, "runtime_seconds": deadline.elapsed(),
+            "budget_seconds": seconds, "runtime_seconds": elapsed,
             "initialization_seconds": None, "first_feasible_seconds": None,
             "iterations": None, "cost": None, "route_count": None,
             "parameters": json.dumps({**parameters, "max_iters": max_iters}, sort_keys=True),
             "status": "invalid", "reason": reason,
-            "overrun_seconds": max(0.0, deadline.elapsed() - seconds),
+            "overrun_seconds": max(0.0, elapsed - seconds),
             "crossing_edges": None, "crossing_routes": None, "euclidean_cost": None, "diagnostics": "{}",
         }, {"instance": instance.name, "input_path": str(path), "status": "invalid",
             "routes": None, "cost": None, "reason": reason}, []
@@ -164,6 +165,8 @@ def main():
     if args.max_iters is not None and args.max_iters < 0:
         parser.error("The iteration limit must be nonnegative.")
     if args.phase == "final":
+        if len(config["datasets"]["team"]) != 1:
+            parser.error("Final evaluation requires exactly one team instance.")
         paths = config["benchmarks"] + [d["path"] for kind in ("tiny", "team") for d in config["datasets"][kind]]
         seeds = config["final_seeds"]
         if len(seeds) != 10 or len(set(seeds)) != 10:
@@ -198,6 +201,8 @@ def main():
             parser.error("Final evaluation requires all four specified benchmarks.")
         if sorted(read_instance(d["path"]).n for d in config["datasets"]["tiny"]) != [7, 8, 9]:
             parser.error("Final evaluation requires the 7-, 8-, and 9-customer tiny inputs.")
+        from experiments.analyze import load_references
+        load_references(input_paths=paths, required_names=set(actual) | {read_instance(d["path"]).name for d in config["datasets"]["tiny"]})
     if args.phase == "penalty":
         if len(instances) != 1 or instances[0].distance_mode != "MEDIDRONE":
             parser.error("Penalty comparison needs exactly one unrounded MediDrone input.")
@@ -218,6 +223,7 @@ def main():
         instances = [read_instance(path) for path in paths]
     (output / "hardware.txt").write_text(hardware_description())
     (output / "settings.json").write_text(json.dumps({"phase": args.phase, "inputs": paths,
+        "team_seed": config["team_seed"], "seed_interpretation": config["seed_interpretation"],
         "seeds": seeds, "algorithms": algorithms, "seconds_override": args.seconds,
         "max_iters": args.max_iters, "budgets": config["budgets"], "parameters": parameters}, indent=2) + "\n")
     with (output / "runs.csv").open("w", newline="") as csv_file, \

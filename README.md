@@ -32,7 +32,6 @@ only the standard library; NumPy and Matplotlib are used for analysis and plots.
 | `data/` | Four benchmarks, tiny and tuning instances, reference costs and sources |
 | `experiments/` | Run collection, summaries, plots, timing and sensitivity studies |
 | `results/` | Raw runs, routes, improvement traces, exact solutions, generated tables and figures |
-| `docs/PLAN.md` | Decisions, progress, and remaining submission work |
 
 The final team instance is pending the three student-ID suffixes. Configuration
 values are development settings; parameter tuning and final evaluation are pending.
@@ -57,6 +56,10 @@ python -m src.exact --instance data/tiny/tiny_7.json --output results/recheck/ti
 
 Use `tiny_8` and `tiny_9` in both paths for the other two. A fixed permutation's
 Split optimum is not necessarily the global routing optimum.
+Each exact record includes the input used to obtain it. Analysis checks this input
+and the saved reference routes before computing gaps; changed demands or geometry
+require a new exact reference. Benchmark BKS values are checked against their
+saved CVRPLIB solutions as well.
 
 Tiny and tuning data are already saved. The generator accepts `--dataset tiny`,
 `--dataset tuning`, or `--dataset team` and refuses to overwrite existing inputs.
@@ -82,6 +85,9 @@ improvements. Parsing and common distance construction happen before the budget;
 CW initialization, GA population construction, and TS preprocessing happen inside it.
 Every returned solution is independently checked against the raw input.
 Table and figure commands recheck the saved routes, costs, and trace consistency.
+Final tables also require the complete schedule in `settings.json`: four benchmarks,
+three tiny inputs, one team input, ten runs each for GA/TS, and one CW run per input.
+An interrupted batch cannot be presented as a completed final experiment.
 GA diagnostics record completed Split evaluations by branch and actual population
 sizes. TS diagnostics identify a compressed CW start, initial overload, candidate
 evaluations, tabu resets, and final penalty. Actual budget overruns are recorded.
@@ -116,6 +122,8 @@ The sensitivity command changes fixed TS tenure. For GA, use `--algorithm ga` an
 population sizes such as `--values 30 50 80`. All other settings stay fixed. The
 synthetic tuning input has no known optimum, so its figure shows cost, not a gap.
 Choose parameters using both tuning instances; do not pool their raw costs.
+Study plots check that the selected parameter is the only setting that changes,
+with matching seeds and budgets at every value.
 Other supported studies are GA `crossover_rate`, `mutation_rate`, `elite_count`,
 and TS `candidate_count`, `penalty_initial`, `penalty_window`. For example:
 

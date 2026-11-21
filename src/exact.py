@@ -6,7 +6,7 @@ from itertools import permutations
 from pathlib import Path
 from time import perf_counter
 
-from .instances import read_instance
+from .instances import instance_data, read_instance
 from .split import evaluate_tour
 from .validate import validate
 
@@ -45,6 +45,7 @@ def main():
         "permutations": checked, "runtime_seconds": elapsed,
         "feasible": solution is not None, "optimal": True,
         "cost": solution.cost if solution else None, "routes": solution.routes if solution else None,
+        "input": instance_data(instance),
     }
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(result, indent=2, allow_nan=False) + "\n")

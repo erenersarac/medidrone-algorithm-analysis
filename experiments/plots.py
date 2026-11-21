@@ -11,7 +11,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 
-from experiments.analyze import read_results, summarize
+from experiments.analyze import load_references, read_results, summarize
 from src.instances import read_instance
 from src.solution import crossings
 
@@ -91,8 +91,8 @@ def route_plots(rows, solutions, output):
 
 
 def sensitivity(folder, output):
-    rows, _, _ = read_results(folder)
-    references = json.loads(Path("data/references.json").read_text())
+    rows, solutions, _ = read_results(folder)
+    references = load_references(input_paths={r["input_path"] for r in solutions.values()})
     summaries = []
     if len({r["parameter"] for r in rows}) != 1 or len({r["algorithm"] for r in rows}) != 1:
         raise ValueError("A sensitivity plot must vary one parameter of one algorithm.")

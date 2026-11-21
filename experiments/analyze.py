@@ -9,8 +9,99 @@ from pathlib import Path
 from statistics import mean, stdev
 
 from src.validate import validate
-from src.instances import read_instance
+from src.instances import instance_data, read_instance, read_reference_solution
 from src.solution import crossings
+
+
+def load_references(path="data/references.json", input_paths=(), required_names=()):
+    """Bind reference costs to checked source solutions and the matching inputs."""
+    references = json.loads(Path(path).read_text())
+    actual = {instance.name: instance for instance in map(read_instance, input_paths)}
+    required = set(required_names) | (set(actual) & {"A-n32-k5", "A-n45-k6", "A-n60-k9", "A-n80-k10", "tiny_7", "tiny_8", "tiny_9"})
+    if required - references.keys():
+        raise ValueError(f"Missing required reference values: {sorted(required - references.keys())}")
+    for name, reference in references.items():
+        if actual and name not in actual:
+            continue
+        keys = {"bks", "optimum"} & reference.keys()
+        if len(keys) != 1:
+            raise ValueError(f"Reference {name} needs exactly one BKS or optimum.")
+        value = reference[next(iter(keys))]
+        if type(value) not in (int, float) or not math.isfinite(value) or value <= 0:
+            raise ValueError(f"Invalid reference cost for {name}.")
+        instance = read_instance(reference["path"])
+        if instance.name != name or (name in actual and instance != actual[name]):
+            raise ValueError(f"Reference input differs from the run input: {name}.")
+        if "bks" in reference:
+            routes, cost = read_reference_solution(reference["reference_solution"])
+            if (reference["max_vehicles"] != instance.max_vehicles
+                    or reference["reference_route_count"] != len(routes)
+                    or not math.isclose(cost, value, rel_tol=1e-12, abs_tol=1e-9)):
+                raise ValueError(f"BKS metadata disagrees with its solution: {name}.")
+        else:
+            evidence = json.loads(Path(reference["evidence"]).read_text())
+            expected_input = json.loads(json.dumps(instance_data(instance)))
+            if (evidence.get("input") != expected_input or evidence.get("instance") != name
+                    or evidence.get("optimal") is not True or evidence.get("feasible") is not True
+                    or evidence.get("permutations") != math.factorial(instance.n)
+                    or not math.isclose(evidence["cost"], value, rel_tol=1e-12, abs_tol=1e-9)):
+                raise ValueError(f"Exact reference is stale or incomplete: {name}. Recompute it for this input.")
+            routes = evidence["routes"]
+        verdict = validate(reference["path"], routes, value)
+        if not verdict.valid:
+            raise ValueError(f"Reference {name} failed independent validation: {verdict.reason}")
+    return references
+
+
+def check_saved_protocol(rows, folder):
+    """A partial final/study folder cannot stand in for its declared experiment."""
+    path = Path(folder) / "settings.json"
+    if not path.exists():
+        return  # Standalone saved-run fixtures and early development records.
+    settings = json.loads(path.read_text())
+    phase = settings.get("phase")
+    if phase not in ("final", "sensitivity"):
+        return
+    inputs = {instance.name: instance for instance in map(read_instance, settings["inputs"])}
+    seeds = settings["seeds"]
+    if not seeds or any(type(seed) is not int for seed in seeds) or len(set(seeds)) != len(seeds):
+        raise ValueError("Recorded protocol has invalid seeds.")
+    if len(inputs) != len(settings["inputs"]):
+        raise ValueError("Recorded protocol has duplicate inputs.")
+    expected = set()
+    if phase == "final":
+        benchmarks = {"A-n32-k5": 31, "A-n45-k6": 44, "A-n60-k9": 59, "A-n80-k10": 79}
+        tiny = [i for i in inputs.values() if i.name not in benchmarks and i.n in (7, 8, 9)]
+        team = [i for i in inputs.values() if i.metadata.get("purpose") == "team"]
+        if (len(seeds) != 10 or set(settings["algorithms"]) != {"cw", "ga", "ts"}
+                or len(inputs) != 8 or len(team) != 1 or team[0].n != 100
+                or sorted(i.n for i in tiny) != [7, 8, 9]
+                or any(name not in inputs or inputs[name].n != n for name, n in benchmarks.items())
+                or settings.get("seconds_override") is not None or settings.get("max_iters") is not None):
+            raise ValueError("Final protocol needs four benchmarks, three tiny inputs, one team input and ten seeds.")
+        from experiments.run import check_team_instance
+        check_team_instance(team[0], settings.get("team_seed"))
+        load_references(input_paths=settings["inputs"], required_names=set(inputs) - {team[0].name})
+        for name, instance in inputs.items():
+            budget = settings["budgets"]["small_seconds" if instance.n <= settings["budgets"]["small_max_customers"] else "large_seconds"]
+            for algorithm in ("cw", "ts", "ga"):
+                parameters = json.dumps({**settings["parameters"].get(algorithm, {}), "max_iters": None}, sort_keys=True)
+                for seed in seeds[:1] if algorithm == "cw" else seeds:
+                    expected.add((name, algorithm, seed, budget, parameters))
+        actual = {(r["instance"], r["algorithm"], r["seed"], r["budget_seconds"], r["parameters"]) for r in rows}
+    else:
+        from experiments.sensitivity import study_settings
+        algorithm = settings["algorithm"]
+        parameter = settings.get("parameter") or ("fixed_tenure" if algorithm == "ts" else "population_size")
+        values, configs = study_settings(algorithm, settings["base_parameters"], parameter, settings["values"])
+        for value, config in zip(values, configs):
+            parameters = json.dumps({**config, "max_iters": None}, sort_keys=True)
+            for name in inputs:
+                for seed in seeds:
+                    expected.add((name, algorithm, seed, settings["seconds"], parameters, parameter, float(value)))
+        actual = {(r["instance"], r["algorithm"], r["seed"], r["budget_seconds"], r["parameters"], r["parameter"], float(r["value"])) for r in rows}
+    if actual != expected or len(rows) != len(expected):
+        raise ValueError(f"Incomplete or inconsistent {phase} experiment: saved runs do not match settings.json.")
 
 
 def read_runs(folder):
@@ -40,6 +131,7 @@ def read_results(folder):
     """Recheck saved accepted routes and traces before producing report artifacts."""
     folder = Path(folder)
     rows = read_runs(folder)
+    check_saved_protocol(rows, folder)
     records = [json.loads(line) for line in (folder / "solutions.jsonl").read_text().splitlines()]
     solutions = {record["run_id"]: record for record in records}
     ids = {row["run_id"] for row in rows}
@@ -140,8 +232,9 @@ def main():
     parser.add_argument("--references", default="data/references.json")
     args = parser.parse_args()
     folder = Path(args.results)
-    rows, _, _ = read_results(folder)
-    summaries = summarize(rows, json.loads(Path(args.references).read_text()))
+    rows, solutions, _ = read_results(folder)
+    references = load_references(args.references, {r["input_path"] for r in solutions.values()})
+    summaries = summarize(rows, references)
     if not summaries:
         raise ValueError("No runs to summarize.")
     output = folder / "tables" / "summary.csv"
