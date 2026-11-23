@@ -1,0 +1,27 @@
+{
+  "phase": "sensitivity",
+  "algorithm": "ga",
+  "parameter": "mutation_rate",
+  "values": [
+    0.1,
+    0.2,
+    0.4
+  ],
+  "seconds": 10.0,
+  "seeds": [
+    1001,
+    1002,
+    1003
+  ],
+  "inputs": [
+    "data/benchmarks/A-n32-k5.vrp",
+    "data/tuning/tuning_60.json"
+  ],
+  "base_parameters": {
+    "population_size": 30,
+    "elite_count": 2,
+    "attempt_factor": 20,
+    "crossover_rate": 0.9,
+    "mutation_rate": 0.2
+  }
+}

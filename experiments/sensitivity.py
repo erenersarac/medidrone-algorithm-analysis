@@ -65,6 +65,7 @@ def main():
     (output / "hardware.txt").write_text(hardware_description())
     (output / "settings.json").write_text(json.dumps({"phase": "sensitivity",
         "algorithm": args.algorithm, "parameter": parameter, "values": values, "seconds": args.seconds,
+        "minimum_cpu_fraction": None,
         "seeds": config["tuning_seeds"], "inputs": paths, "base_parameters": parameters}, indent=2) + "\n")
     with (output / "runs.csv").open("w", newline="") as raw, \
          (output / "solutions.jsonl").open("w") as solutions, \

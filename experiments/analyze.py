@@ -59,6 +59,10 @@ def check_saved_protocol(rows, folder):
     if not path.exists():
         return  # Standalone saved-run fixtures and early development records.
     settings = json.loads(path.read_text())
+    if settings.get("minimum_cpu_fraction") is not None:
+        from experiments.run import check_cpu_allocation
+        for row in rows:
+            check_cpu_allocation(row, settings["minimum_cpu_fraction"])
     phase = settings.get("phase")
     if phase not in ("final", "sensitivity"):
         return
@@ -104,11 +108,57 @@ def check_saved_protocol(rows, folder):
         raise ValueError(f"Incomplete or inconsistent {phase} experiment: saved runs do not match settings.json.")
 
 
+def check_cpu_exclusions(folder, rows, solutions):
+    """Every retry must be explained by a preserved, CPU-ineligible attempt."""
+    settings_path = folder / "settings.json"
+    settings = json.loads(settings_path.read_text()) if settings_path.exists() else {}
+    limit = settings.get("cpu_retry_limit", 0)
+    path, csv_path = folder / "excluded_cpu.jsonl", folder / "excluded_cpu.csv"
+    records = [json.loads(line) for line in path.read_text().splitlines()] if path.exists() else []
+    csv_rows = []
+    if csv_path.exists():
+        with csv_path.open() as handle:
+            csv_rows = list(csv.DictReader(handle))
+    if len(csv_rows) != len(records) or len({r["run_id"] for r in records}) != len(records):
+        raise ValueError("CPU exclusion records must match exactly once in CSV and JSONL.")
+    accepted = {r["run_id"]: r for r in rows}
+    attempts = defaultdict(list)
+    from experiments.run import FIELDS, check_cpu_allocation
+    for record, saved_csv in zip(records, csv_rows):
+        run_id, excluded = record["scheduled_run_id"], record["row"]
+        if run_id not in accepted or record["exclusion_reason"] != "cpu_fraction_below_threshold":
+            raise ValueError("CPU exclusion refers to an unknown run or criterion.")
+        expected = {"run_id": record["run_id"], **excluded,
+                    "scheduled_run_id": run_id, "attempt": record["attempt"]}
+        if saved_csv != {k: "" if expected[k] is None else str(expected[k]) for k in FIELDS + ["scheduled_run_id", "attempt"]}:
+            raise ValueError("CPU exclusion CSV and JSONL disagree.")
+        for key in ("instance", "algorithm", "seed", "budget_seconds", "parameters"):
+            if excluded[key] != accepted[run_id][key]:
+                raise ValueError("A CPU retry changed the input, seed, budget or parameters.")
+        if record["solution"]["input_path"] != solutions[run_id]["input_path"]:
+            raise ValueError("A CPU retry changed its input path.")
+        if excluded["reason"].startswith("error:") or (excluded["algorithm"] != "cw" and excluded["reason"].startswith("validation:")):
+            raise ValueError("A solver error cannot be hidden as a CPU retry.")
+        try:
+            check_cpu_allocation(excluded, settings["minimum_cpu_fraction"])
+        except ValueError:
+            pass
+        else:
+            raise ValueError("A CPU-eligible result was improperly excluded.")
+        if excluded["status"] == "ok" and not validate(record["solution"]["input_path"], record["solution"]["routes"], excluded["cost"]).valid:
+            raise ValueError("An excluded attempt's reported feasible solution failed validation.")
+        attempts[run_id].append(record["attempt"])
+    for row in rows:
+        count = json.loads(row.get("diagnostics") or "{}").get("cpu_retries", 0)
+        if type(count) is not int or not 0 <= count <= limit or attempts[row["run_id"]] != list(range(1, count + 1)):
+            raise ValueError("Accepted run's CPU retry count disagrees with its excluded attempts.")
+
+
 def read_runs(folder):
     with (Path(folder) / "runs.csv").open(newline="") as handle:
         rows = list(csv.DictReader(handle))
     for row in rows:
-        for key in ("cost", "runtime_seconds", "budget_seconds", "initialization_seconds", "first_feasible_seconds", "overrun_seconds", "euclidean_cost"):
+        for key in ("cost", "runtime_seconds", "cpu_seconds", "budget_seconds", "initialization_seconds", "first_feasible_seconds", "overrun_seconds", "euclidean_cost"):
             row[key] = float(row[key]) if row.get(key) else None
         for key in ("iterations", "route_count", "seed", "crossing_edges", "crossing_routes"):
             row[key] = int(row[key]) if row.get(key) else None
@@ -137,6 +187,7 @@ def read_results(folder):
     ids = {row["run_id"] for row in rows}
     if len(solutions) != len(records) or set(solutions) != ids:
         raise ValueError("Solution records must match the CSV run IDs exactly once.")
+    check_cpu_exclusions(folder, rows, solutions)
     traces = defaultdict(list)
     for line in (folder / "traces.jsonl").read_text().splitlines():
         event = json.loads(line)
@@ -207,13 +258,21 @@ def summarize(rows, references):
         ref = references.get(instance, {})
         reference = ref.get("bks", ref.get("optimum"))
         gaps = [100 * (cost - reference) / reference for cost in costs] if reference is not None else []
+        cpu_fractions = [r["cpu_seconds"] / r["runtime_seconds"] for r in group
+                         if r.get("cpu_seconds") is not None and r["runtime_seconds"] >= 1]
         summaries.append({
             "instance": instance, "algorithm": algorithm, "attempted": len(group), "valid": len(valid),
+            "cpu_excluded_attempts": sum(json.loads(r.get("diagnostics") or "{}").get("cpu_retries", 0) for r in group),
+            "mean_cpu_fraction": mean(cpu_fractions) if cpu_fractions else None,
+            "min_cpu_fraction": min(cpu_fractions) if cpu_fractions else None,
             "best_cost": min(costs) if costs else None, "mean_cost": mean(costs) if costs else None,
             "std_cost": stdev(costs) if len(costs) > 1 else None,
+            "best_runtime_seconds": min(r["runtime_seconds"] for r in group),
             "mean_runtime_seconds": mean(r["runtime_seconds"] for r in group),
+            "std_runtime_seconds": stdev(r["runtime_seconds"] for r in group) if len(group) > 1 else None,
             "reference": reference, "reference_kind": "bks" if "bks" in ref else "exact" if "optimum" in ref else "none",
             "best_gap_percent": min(gaps) if gaps else None, "mean_gap_percent": mean(gaps) if gaps else None,
+            "std_gap_percent": stdev(gaps) if len(gaps) > 1 else None,
             "optimum_hits": sum(math.isclose(c, ref["optimum"], rel_tol=1e-12, abs_tol=1e-9) for c in costs)
                 if "optimum" in ref else None,
             "max_overrun_seconds": max(max(0, r["runtime_seconds"] - r["budget_seconds"]) for r in group),

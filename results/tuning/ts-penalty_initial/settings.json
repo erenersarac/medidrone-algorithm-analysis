@@ -1,0 +1,29 @@
+{
+  "phase": "sensitivity",
+  "algorithm": "ts",
+  "parameter": "penalty_initial",
+  "values": [
+    0.5,
+    1.0,
+    4.0
+  ],
+  "seconds": 10.0,
+  "seeds": [
+    1001,
+    1002,
+    1003
+  ],
+  "inputs": [
+    "data/benchmarks/A-n32-k5.vrp",
+    "data/tuning/tuning_60.json"
+  ],
+  "base_parameters": {
+    "candidate_count": 15,
+    "tenure_min": 8,
+    "tenure_max": 8,
+    "penalty_initial": 1.0,
+    "penalty_min": 1e-06,
+    "penalty_max": 1000000.0,
+    "penalty_window": 10
+  }
+}

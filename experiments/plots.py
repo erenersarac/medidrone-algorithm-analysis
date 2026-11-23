@@ -9,6 +9,7 @@ from pathlib import Path
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+from matplotlib.ticker import NullLocator
 import numpy as np
 
 from experiments.analyze import load_references, read_results, summarize
@@ -111,13 +112,19 @@ def sensitivity(folder, output):
         has_reference = group[0]["reference"] is not None
         key = "mean_gap_percent" if has_reference else "mean_cost"
         fig, ax = plt.subplots(figsize=(6, 4))
-        ax.plot([r["value"] for r in group], [r[key] if r[key] is not None else np.nan for r in group], "o-")
+        spread = "std_gap_percent" if has_reference else "std_cost"
+        ax.errorbar([r["value"] for r in group],
+                    [r[key] if r[key] is not None else np.nan for r in group],
+                    yerr=[r[spread] or 0 for r in group], fmt="o-", capsize=4,
+                    label="Mean ± sample SD")
         for row in group:
             if row[key] is not None:
                 ax.annotate(f"{row['valid']}/{row['attempted']} valid", (row["value"], row[key]),
                             xytext=(0, 8), textcoords="offset points", ha="center", fontsize=8)
         ax.set(xlabel=rows[0]["parameter"].replace("_", " "),
                ylabel="Mean gap to BKS (%)" if has_reference else "Mean feasible cost", title=name)
+        ax.margins(x=0.12, y=0.18)
+        ax.legend(fontsize=8)
         ax.grid(alpha=0.2)
         fig.tight_layout()
         fig.savefig(output / f"{name}-sensitivity.png", dpi=160)
@@ -184,6 +191,13 @@ def penalty_plot(rows, solutions, output):
 def complexity(folder, output):
     with (folder / "iterations.csv").open() as handle:
         rows = list(csv.DictReader(handle))
+    settings_path = folder / "settings.json"
+    settings = json.loads(settings_path.read_text()) if settings_path.exists() else {}
+    if settings.get("minimum_cpu_fraction") is not None:
+        from experiments.run import check_cpu_allocation
+        for row in rows:
+            check_cpu_allocation({"runtime_seconds": float(row["runtime_seconds"]),
+                                  "cpu_seconds": float(row["cpu_seconds"])}, settings["minimum_cpu_fraction"])
     slopes = []
     fig, ax = plt.subplots(figsize=(6, 4))
     for algorithm in ("ga", "ts"):
@@ -201,6 +215,9 @@ def complexity(folder, output):
         ax.loglog(ns, np.exp(intercept) * ns**slope, "--", alpha=0.4)
     ax.set(xlabel="Customers (n)", ylabel="Median seconds per completed iteration/generation",
            title="Fixed-work timing; initialization excluded")
+    sizes = sorted({int(row["n"]) for row in rows})
+    ax.set_xticks(sizes, labels=[str(n) for n in sizes])
+    ax.xaxis.set_minor_locator(NullLocator())
     ax.legend()
     ax.grid(alpha=0.2)
     fig.tight_layout()

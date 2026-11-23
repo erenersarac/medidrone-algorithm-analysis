@@ -1,6 +1,6 @@
 {
-  "team_seed": null,
-  "seed_interpretation": "sum_four_digit_suffix_values (working interpretation)",
+  "team_seed": 12836,
+  "seed_interpretation": "sum_four_digit_suffix_values: 2652 + 6873 + 3311 = 12836",
   "tuning_seeds": [
     1001,
     1002,

@@ -1,0 +1,73 @@
+{
+  "team_seed": 12836,
+  "seed_interpretation": "sum_four_digit_suffix_values: 2652 + 6873 + 3311 = 12836",
+  "tuning_seeds": [
+    1101,
+    1102,
+    1103
+  ],
+  "final_seeds": [
+    2001,
+    2002,
+    2003,
+    2004,
+    2005,
+    2006,
+    2007,
+    2008,
+    2009,
+    2010
+  ],
+  "budgets": {
+    "small_max_customers": 50,
+    "small_seconds": 30,
+    "large_seconds": 60
+  },
+  "datasets": {
+    "tiny": [
+      {
+        "name": "tiny_7",
+        "customers": 7,
+        "seed": 7007,
+        "path": "data/tiny/tiny_7.json"
+      },
+      {
+        "name": "tiny_8",
+        "customers": 8,
+        "seed": 8008,
+        "path": "data/tiny/tiny_8.json"
+      },
+      {
+        "name": "tiny_9",
+        "customers": 9,
+        "seed": 9009,
+        "path": "data/tiny/tiny_9.json"
+      }
+    ],
+    "tuning": [
+      {
+        "name": "tuning_60",
+        "customers": 60,
+        "seed": 6060,
+        "path": "data/tuning/tuning_60.json"
+      }
+    ],
+    "team": [
+      {
+        "name": "medidrone_team",
+        "customers": 100,
+        "path": "data/team/medidrone_team.json"
+      }
+    ]
+  },
+  "benchmarks": [
+    "data/benchmarks/A-n32-k5.vrp",
+    "data/benchmarks/A-n45-k6.vrp",
+    "data/benchmarks/A-n60-k9.vrp",
+    "data/benchmarks/A-n80-k10.vrp"
+  ],
+  "algorithm_configs": {
+    "ga": "results/tuning/confirmation-ga-baseline.json",
+    "ts": "configs/ts.json"
+  }
+}

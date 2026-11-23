@@ -1,0 +1,5 @@
+Interrupted at 2026-11-22T17:55:46.627123+03:00 by the recorded CPU-time guard.
+Completed records: 25. Not a final result set; do not pool with other batches.
+Affected run: A-n45-k6-ts-2003; elapsed 30.0000636249315 seconds; CPU 26.524544000000105 seconds.
+Minimum permitted CPU fraction: 0.90. Observed: 0.884150.
+All records are retained. Subsequent attempts must restart the whole batch with unchanged settings.

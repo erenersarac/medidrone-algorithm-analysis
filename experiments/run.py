@@ -10,6 +10,7 @@ import random
 import subprocess
 from dataclasses import asdict, replace
 from pathlib import Path
+from time import process_time, sleep
 
 from src import clarke_wright, genetic, tabu
 from src.budget import BudgetExpired, Deadline, ImprovementTrace
@@ -17,10 +18,23 @@ from src.instances import read_instance, write_instance
 from src.solution import RunResult, crossings
 from src.validate import validate
 
-FIELDS = ["run_id", "instance", "algorithm", "seed", "budget_seconds", "runtime_seconds",
+FIELDS = ["run_id", "instance", "algorithm", "seed", "budget_seconds", "runtime_seconds", "cpu_seconds",
           "initialization_seconds", "first_feasible_seconds", "iterations", "cost", "route_count",
           "parameters", "status", "reason", "overrun_seconds", "crossing_edges", "crossing_routes",
           "euclidean_cost", "diagnostics"]
+
+MIN_CPU_FRACTION = 0.90
+CPU_RETRIES = 3
+
+
+def check_cpu_allocation(row, minimum=MIN_CPU_FRACTION):
+    """Reject substantial scheduling interference in CPU-bound timed runs."""
+    elapsed = row["runtime_seconds"]
+    if elapsed < 1:
+        return  # Very short baselines are dominated by timer resolution/overhead.
+    cpu = row.get("cpu_seconds")
+    if cpu is None or not math.isfinite(cpu) or cpu < minimum * elapsed:
+        raise ValueError("Insufficient CPU time for a controlled timing run. Preserve this attempt and exclude it from the timed comparison.")
 
 
 def hardware_description():
@@ -79,6 +93,7 @@ def run_one(path, algorithm, seed, seconds, parameters, max_iters=None):
     instance = read_instance(path)
     parameters = resolve_parameters(algorithm, parameters)
     rng = random.Random(seed)
+    cpu_start = process_time()
     deadline = Deadline(seconds)
     try:
         if algorithm == "cw":
@@ -95,6 +110,7 @@ def run_one(path, algorithm, seed, seconds, parameters, max_iters=None):
         else:
             solver = {"ga": genetic.solve, "ts": tabu.solve}[algorithm]
             result = solver(instance, parameters, rng, deadline, max_iters=max_iters)
+        cpu_seconds = process_time() - cpu_start
         accepted = result.solution is not None and not result.reason.startswith("error:")
         reason = result.reason
         if accepted:
@@ -107,7 +123,7 @@ def run_one(path, algorithm, seed, seconds, parameters, max_iters=None):
         counts = [crossings(route, instance) for route in result.solution.routes] if accepted and instance.distance_mode == "MEDIDRONE" else None
         row = {
             "instance": instance.name, "algorithm": algorithm, "seed": seed,
-            "budget_seconds": seconds, "runtime_seconds": result.runtime_seconds,
+            "budget_seconds": seconds, "runtime_seconds": result.runtime_seconds, "cpu_seconds": cpu_seconds,
             "initialization_seconds": result.initialization_seconds,
             "first_feasible_seconds": result.first_feasible_seconds,
             "iterations": result.iterations,
@@ -132,7 +148,7 @@ def run_one(path, algorithm, seed, seconds, parameters, max_iters=None):
         elapsed = deadline.elapsed()
         return {
             "instance": instance.name, "algorithm": algorithm, "seed": seed,
-            "budget_seconds": seconds, "runtime_seconds": elapsed,
+            "budget_seconds": seconds, "runtime_seconds": elapsed, "cpu_seconds": process_time() - cpu_start,
             "initialization_seconds": None, "first_feasible_seconds": None,
             "iterations": None, "cost": None, "route_count": None,
             "parameters": json.dumps({**parameters, "max_iters": max_iters}, sort_keys=True),
@@ -141,6 +157,41 @@ def run_one(path, algorithm, seed, seconds, parameters, max_iters=None):
             "crossing_edges": None, "crossing_routes": None, "euclidean_cost": None, "diagnostics": "{}",
         }, {"instance": instance.name, "input_path": str(path), "status": "invalid",
             "routes": None, "cost": None, "reason": reason}, []
+
+
+def run_with_cpu_retries(path, algorithm, seed, seconds, parameters, output, run_id,
+                         max_iters=None, retries=CPU_RETRIES):
+    """Accept the first CPU-eligible attempt, regardless of its solution cost/status."""
+    for attempt in range(retries + 1):
+        row, solution, trace = run_one(path, algorithm, seed, seconds, parameters, max_iters)
+        diagnostics = json.loads(row["diagnostics"])
+        diagnostics["cpu_retries"] = attempt
+        row["diagnostics"] = json.dumps(diagnostics, sort_keys=True)
+        fatal = row["reason"].startswith("error:") or (algorithm != "cw" and row["reason"].startswith("validation:"))
+        if fatal:
+            return row, solution, trace  # The caller preserves the error and stops.
+        try:
+            check_cpu_allocation(row)
+        except ValueError:
+            exclusion_id = f"{run_id}-cpu-attempt-{attempt + 1}"
+            record = {"run_id": exclusion_id, "scheduled_run_id": run_id, "attempt": attempt + 1,
+                      "exclusion_reason": "cpu_fraction_below_threshold", "row": row,
+                      "solution": solution, "trace": trace}
+            with (Path(output) / "excluded_cpu.jsonl").open("a") as handle:
+                handle.write(json.dumps(record, allow_nan=False) + "\n")
+            csv_path = Path(output) / "excluded_cpu.csv"
+            new = not csv_path.exists()
+            with csv_path.open("a", newline="") as handle:
+                writer = csv.DictWriter(handle, fieldnames=FIELDS + ["scheduled_run_id", "attempt"])
+                if new:
+                    writer.writeheader()
+                writer.writerow({"run_id": exclusion_id, **row, "scheduled_run_id": run_id, "attempt": attempt + 1})
+            print(f"{run_id}: excluded CPU attempt {attempt + 1}, fraction={row['cpu_seconds'] / row['runtime_seconds']:.3f}", flush=True)
+            if attempt == retries:
+                raise RuntimeError("CPU retry limit reached. All attempts are preserved; this batch is incomplete.")
+            sleep(5)  # Outside every solver's budget; allow transient contention to settle.
+        else:
+            return row, solution, trace
 
 
 def main():
@@ -224,6 +275,9 @@ def main():
     (output / "hardware.txt").write_text(hardware_description())
     (output / "settings.json").write_text(json.dumps({"phase": args.phase, "inputs": paths,
         "team_seed": config["team_seed"], "seed_interpretation": config["seed_interpretation"],
+        "minimum_cpu_fraction": None,
+        "cpu_retry_limit": 0,
+        "cpu_retry_rule": "Record CPU time; no CPU-based exclusion, retry or stopping. Equal wall-clock budgets apply.",
         "seeds": seeds, "algorithms": algorithms, "seconds_override": args.seconds,
         "max_iters": args.max_iters, "budgets": config["budgets"], "parameters": parameters}, indent=2) + "\n")
     with (output / "runs.csv").open("w", newline="") as csv_file, \

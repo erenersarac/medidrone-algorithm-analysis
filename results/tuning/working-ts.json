@@ -1,0 +1,9 @@
+{
+  "candidate_count": 15,
+  "tenure_min": 8,
+  "tenure_max": 8,
+  "penalty_initial": 1.0,
+  "penalty_min": 1e-06,
+  "penalty_max": 1000000.0,
+  "penalty_window": 10
+}

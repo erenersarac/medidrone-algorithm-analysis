@@ -6,7 +6,7 @@ import json
 import math
 import random
 from pathlib import Path
-from time import perf_counter
+from time import perf_counter, process_time
 
 from experiments.run import hardware_description, resolve_parameters
 from src import clarke_wright, genetic, tabu
@@ -53,12 +53,15 @@ def delta_samples(instance, m, seed, count, repeats):
         # Alternate order to avoid always warming the same implementation first.
         methods = [("delta", evaluate_move), ("full", full_delta)]
         for label, evaluate in methods[::1 if repeat % 2 == 0 else -1]:
+            cpu_start = process_time()
             start = perf_counter()
             for move in moves:
                 evaluate(state, move)
             elapsed = perf_counter() - start
+            cpu_seconds = process_time() - cpu_start
             rows.append({"n": instance.n, "repeat": repeat, "method": label,
                          "candidates": len(moves), "seconds": elapsed,
+                         "cpu_seconds": cpu_seconds,
                          "seconds_per_candidate": elapsed / len(moves)})
     return rows
 
@@ -90,6 +93,7 @@ def main():
     output.mkdir(parents=True, exist_ok=False)
     (output / "hardware.txt").write_text(hardware_description())
     (output / "settings.json").write_text(json.dumps({**vars(args), "parameters": parameters,
+        "minimum_cpu_fraction": None,
         "generation_seed_rule": "90000+n", "run_seed_rule": "3001+repeat",
         "full_evaluation": "Includes route copy and move application; excludes candidate generation."}, indent=2) + "\n")
     timings, deltas = [], []
@@ -99,8 +103,10 @@ def main():
         write_instance(instance, path)
         for repeat in range(args.repeats):
             for algorithm, solver in [("ts", tabu.solve), ("ga", genetic.solve)]:
+                cpu_start = process_time()
                 result = solver(instance, parameters[algorithm], random.Random(3001 + repeat),
                                 Deadline(args.safety_seconds), max_iters=args.iterations)
+                cpu_seconds = process_time() - cpu_start
                 complete = (result.iterations == args.iterations
                             and result.reason.removeprefix("no_feasible:") == "iteration_limit"
                             and result.runtime_seconds <= args.safety_seconds)
@@ -112,6 +118,7 @@ def main():
                     "candidate_count": parameters["ts"]["candidate_count"],
                     "requested_iterations": args.iterations, "completed_iterations": result.iterations,
                     "initialization_seconds": result.initialization_seconds, "runtime_seconds": result.runtime_seconds,
+                    "cpu_seconds": cpu_seconds,
                     "seconds_per_iteration": (result.runtime_seconds - result.initialization_seconds) / result.iterations if complete else None,
                     "completed": complete, "feasible": valid, "reason": result.reason,
                     "diagnostics": json.dumps(result.diagnostics, sort_keys=True),

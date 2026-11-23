@@ -1,0 +1,3 @@
+instance,algorithm,attempted,valid,best_cost,mean_cost,std_cost,best_runtime_seconds,mean_runtime_seconds,std_runtime_seconds,reference,reference_kind,best_gap_percent,mean_gap_percent,std_gap_percent,optimum_hits,max_overrun_seconds,mean_crossing_edges,mean_crossing_routes,mean_euclidean_cost,raw_cw_cost,raw_cw_route_count
+A-n32-k5,ga,3,3,829.0,835.6666666666666,5.773502691896257,30.00000787503086,30.000019430338096,1.0019673036932322e-05,784.0,bks,5.739795918367347,6.590136054421769,0.7364161596806453,,2.5707995519042015e-05,,,,,
+tuning_60,ga,3,3,10865.46423471648,10947.091174413343,71.7163536025443,60.00000645802356,60.000009514003374,2.679206631898028e-06,,none,,,,,1.1458992958068848e-05,11.333333333333334,5.666666666666667,9247.091174413343,,

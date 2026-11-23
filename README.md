@@ -33,9 +33,23 @@ only the standard library; NumPy and Matplotlib are used for analysis and plots.
 | `experiments/` | Run collection, summaries, plots, timing and sensitivity studies |
 | `results/` | Raw runs, routes, improvement traces, exact solutions, generated tables and figures |
 
-The final team instance is pending the three student-ID suffixes. Configuration
-values are development settings; parameter tuning and final evaluation are pending.
+The team seed is `2652 + 6873 + 3311 = 12836`: each four-digit suffix is treated
+as a number. The saved team instance has 100 customers, total demand 1521,
+capacity 100 and a fleet limit of 17. Parameter tuning is complete. Interrupted
+batches and launch setup records are preserved in `results/interrupted-*`, not
+pooled with final results. Final evaluation, the penalty comparison and complexity
+measurements are complete in `results/final/`, `results/penalty/` and
+`results/complexity/`.
 Directories named `smoke` or `pilot` contain implementation checks, not final results.
+
+The final batch contains 160 valid GA/TS runs and eight CW baselines. The raw CW
+solution for A-n45-k6 uses seven routes against a limit of six, so it is recorded
+as invalid and excluded from cost/gap statistics. All 60 GA/TS runs on the tiny
+instances reached their exact optima. The separate penalty study contains 40 valid
+GA/TS runs and two valid CW baselines. Summaries, routes and improvement traces
+are saved alongside each batch; the two summary tables are
+[`results/final/tables/summary.csv`](results/final/tables/summary.csv) and
+[`results/penalty/tables/summary.csv`](results/penalty/tables/summary.csv).
 
 ## Data and exact references
 
@@ -118,6 +132,48 @@ python -m experiments.sensitivity --algorithm ts --values 5 8 12 16 --seconds 10
 python -m experiments.plots --results results/tenure-study --kind sensitivity
 ```
 
+For the complete parameter-selection procedure in a new output directory:
+
+```bash
+python -m experiments.tune --config results/tuning/baseline-experiment.json --output results/tuning-new
+```
+
+This performs one sequential sweep of GA population size, crossover and mutation
+rates, then TS tenure, candidate count and initial penalty. Each setting gets three
+seeds and ten seconds on each tuning input. Selection first minimizes failed runs,
+then the equally weighted mean of each input's normalized mean cost. Costs from
+different inputs are never pooled directly. The combined candidate is checked
+against the original settings on three fresh seeds at the final 30/60-second
+budgets. Ties keep the original settings. All choices and the protocol are saved
+under the output directory; `frozen-experiment.json` names the selected configs.
+This is a controlled search over the listed settings, not a claim of globally
+optimal parameters. A-n32-k5 is used in both tuning and final evaluation.
+
+The recorded study contains 114 sweep runs and 24 fresh-seed confirmation runs,
+all independently valid. Selected settings are GA population 30, crossover 0.9,
+mutation 0.1 and two elites; TS tenure 8, 15 candidates and initial penalty 1.
+Full comparisons are in `results/tuning/decisions.json`; the original settings
+remain in `results/tuning/baseline-*.json`. With fixed tenure, this TS has a
+deterministic search trajectory. Repeated seeded runs therefore measure timed
+repeatability, not ten independent randomized search paths. No significance
+claim is made from these repetitions.
+
+The initial tuning records predate CPU-time instrumentation. The completed final,
+penalty and complexity batches record process CPU time as an observation, with
+no CPU-based exclusions, retries or stopping. Each scheduled GA/TS run was kept
+with its original seed, settings and full wall-clock budget. Earlier attempts with
+a CPU threshold are archived separately and are not used in these results.
+Legacy exclusion checks remain available for reading those earlier records.
+
+The final and penalty batches ran serially in a local temporary copy outside
+Desktop, then were copied back. No other applications or system services were
+stopped. Background load was present: the final GA/TS runs had a median CPU-time
+to elapsed-time ratio of 99.44%, with a minimum of 79.99%; the penalty study's
+minimum was 99.82%. These are not measurements on an otherwise idle machine.
+The summary records mean/minimum CPU ratios for runs lasting at least one second,
+along with sample standard deviations for cost, runtime and gap. CPU time does
+not measure clock frequency or eliminate timing noise.
+
 The sensitivity command changes fixed TS tenure. For GA, use `--algorithm ga` and
 population sizes such as `--values 30 50 80`. All other settings stay fixed. The
 synthetic tuning input has no known optimum, so its figure shows cost, not a gap.
@@ -135,18 +191,21 @@ python -m experiments.plots --results results/mutation-study --kind sensitivity
 Tuning seed overrides cannot use reserved final seeds. Unknown algorithm config
 keys are rejected, so a misspelled parameter cannot silently use a default.
 
-Once parameters are frozen and the actual team data exist:
+To repeat the final batch with the frozen settings in a new directory:
 
 ```bash
-python -m experiments.run --phase final
-python -m experiments.analyze --results results/final
-python -m experiments.plots --results results/final
+python -m experiments.run --config results/tuning/frozen-experiment.json --phase final --output results/final-new
+python -m experiments.analyze --results results/final-new
+python -m experiments.plots --results results/final-new
 ```
 
 Final runs use ten seeds, 30 seconds through 50 customers and 60 seconds above
 that. The four benchmarks plus team instance allocate 80 minutes to GA/TS;
 the tiny runs and other studies take additional time. Run timing experiments
-serially on an otherwise idle machine. Output folders must be new.
+serially and avoid competing workloads when possible. Output folders must be new.
+Wall-clock stopping can change the last completed iteration between machines or
+runs; fixed seeds do not imply byte-identical timed results. The recorded hardware
+is an Apple M2 with eight physical cores and 8 GiB RAM (`results/hardware.txt`).
 
 Generate the unsolved team-instance figure for M1 after generating the real data:
 
@@ -157,9 +216,9 @@ python -m experiments.plots --kind instance --input data/team/medidrone_team.jso
 Compare the crossing penalty on exactly the same customers and demands:
 
 ```bash
-python -m experiments.run --phase penalty --output results/penalty
-python -m experiments.analyze --results results/penalty
-python -m experiments.plots --results results/penalty --kind penalty
+python -m experiments.run --config results/tuning/frozen-experiment.json --phase penalty --output results/penalty-new
+python -m experiments.analyze --results results/penalty-new
+python -m experiments.plots --results results/penalty-new --kind penalty
 ```
 
 This saves P=0 and P=150 copies of the actual team data under the output folder,
@@ -179,7 +238,8 @@ These commands regenerate outputs from saved records without rerunning solvers:
 | Convergence | `python -m experiments.plots --results results/final --kind convergence` |
 | Best routes | `python -m experiments.plots --results results/final --kind routes` |
 | One instance's routes | `python -m experiments.plots --results results/final --kind routes --instance medidrone_team` |
-| Sensitivity table and figures | `python -m experiments.plots --results results/tenure-study --kind sensitivity` |
+| Recorded TS tenure table and figures | `python -m experiments.plots --results results/tuning/ts-fixed_tenure --kind sensitivity` |
+| Penalty summary | `python -m experiments.analyze --results results/penalty` |
 | Penalty comparison and routes | `python -m experiments.plots --results results/penalty --kind penalty` |
 | Timing slopes and figures | `python -m experiments.plots --results results/complexity --kind complexity` |
 
@@ -191,16 +251,25 @@ states the number of successful runs.
 Collect fixed-work timing samples separately:
 
 ```bash
-python -m experiments.complexity --sizes 50 100 200 400 800 --iterations 20 --repeats 3 --output results/complexity
-python -m experiments.plots --results results/complexity --kind complexity
+python -m experiments.complexity --config results/tuning/frozen-experiment.json --sizes 50 100 200 400 800 --iterations 20 --repeats 3 --output results/complexity-new
+python -m experiments.plots --results results/complexity-new --kind complexity
 ```
 
 Initialization is recorded separately. Incomplete iteration targets are excluded
 from slope fitting. Delta and full evaluation replay the same candidate moves
 from the same state; full evaluation includes route copying, move application,
-and rescoring. The saved pilot uses fewer sizes/iterations and is only a check
-of this measurement path. Full measurements, theory, report, and slides remain
-to be completed.
+and rescoring. The completed study has 30 solver samples, all reaching 20
+iterations, and 30 delta/full-evaluation samples with 500 identical candidates
+per comparison. Median full-evaluation/delta time ratios range from 1.27 at n=50
+to 19.73 at n=800.
+
+The fitted timing slopes are 0.50 for GA and 1.16 for TS. They describe this
+fixed-work sample, not worst-case complexity. GA's layered-Split share changes
+with size, falling from about 48% at n=50 to zero at n=400 and n=800; this changes
+the work done per generation. All GA/TS timing runs at n=400 and n=800, and TS
+at n=200, completed their iteration targets without finding a feasible solution.
+Their timings are retained, with feasibility recorded separately. The saved pilot
+uses fewer sizes/iterations and is only a check of this measurement path.
 
 The review checks in `results/review-*` include all four benchmarks and all three
 tiny inputs, parameter and penalty pipelines, and fixed-work sizes 50–800. They

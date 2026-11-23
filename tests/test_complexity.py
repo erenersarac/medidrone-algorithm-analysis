@@ -1,7 +1,18 @@
 import csv
+import json
 import sys
 
+import pytest
+
 from experiments.complexity import main
+
+
+def test_timing_plot_rejects_insufficient_cpu_time(tmp_path):
+    from experiments.plots import complexity
+    (tmp_path / "settings.json").write_text(json.dumps({"minimum_cpu_fraction": 0.9}))
+    (tmp_path / "iterations.csv").write_text("runtime_seconds,cpu_seconds\n10,4\n")
+    with pytest.raises(ValueError, match="Insufficient CPU"):
+        complexity(tmp_path, tmp_path / "figures")
 
 
 def test_fixed_work_cli_records_both_solvers_and_delta_methods(tmp_path, monkeypatch):

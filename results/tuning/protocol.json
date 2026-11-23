@@ -1,0 +1,98 @@
+{
+  "sweeps": {
+    "ga": [
+      [
+        "population_size",
+        [
+          30,
+          50,
+          80
+        ]
+      ],
+      [
+        "crossover_rate",
+        [
+          0.7,
+          0.9,
+          1.0
+        ]
+      ],
+      [
+        "mutation_rate",
+        [
+          0.1,
+          0.2,
+          0.4
+        ]
+      ]
+    ],
+    "ts": [
+      [
+        "fixed_tenure",
+        [
+          5,
+          8,
+          12,
+          16
+        ]
+      ],
+      [
+        "candidate_count",
+        [
+          10,
+          15,
+          25
+        ]
+      ],
+      [
+        "penalty_initial",
+        [
+          0.5,
+          1.0,
+          4.0
+        ]
+      ]
+    ]
+  },
+  "sweep_seconds": 10,
+  "sweep_seeds": [
+    1001,
+    1002,
+    1003
+  ],
+  "confirmation_seeds": [
+    1101,
+    1102,
+    1103
+  ],
+  "confirmation_budgets": {
+    "small_max_customers": 50,
+    "small_seconds": 30,
+    "large_seconds": 60
+  },
+  "baseline": {
+    "ga": {
+      "population_size": 50,
+      "crossover_rate": 0.9,
+      "mutation_rate": 0.2,
+      "elite_count": 2,
+      "attempt_factor": 20
+    },
+    "ts": {
+      "candidate_count": 15,
+      "tenure_min": 5,
+      "tenure_max": 12,
+      "penalty_initial": 1.0,
+      "penalty_min": 1e-06,
+      "penalty_max": 1000000.0,
+      "penalty_window": 10
+    }
+  },
+  "inputs": [
+    "data/benchmarks/A-n32-k5.vrp",
+    "data/tuning/tuning_60.json"
+  ],
+  "selection": "Minimize invalid runs, then equal-weight mean of per-instance mean costs divided by the best candidate mean on that instance. Exact ties retain the current setting, then the listed order.",
+  "confirmation": "Compare the combined sweep candidate with the original baseline on fresh seeds at final budgets. Freeze the winner before final evaluation; retain baseline on ties.",
+  "scope": "One sequential coordinate sweep, not a global optimum or an exhaustive interaction search. A-n32-k5 also belongs to the final benchmark set."
+}

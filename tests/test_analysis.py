@@ -23,6 +23,19 @@ def test_team_has_no_fake_reference():
     assert result["reference"] is None and result["best_gap_percent"] is None
 
 
+def test_runtime_includes_failed_attempts_but_gap_uses_only_valid_costs():
+    base = dict(instance="example", algorithm="ga", budget_seconds=30, parameters="{}")
+    rows = [{**base, "status": "ok", "cost": 100, "runtime_seconds": 20},
+            {**base, "status": "ok", "cost": 120, "runtime_seconds": 30},
+            {**base, "status": "invalid", "cost": None, "runtime_seconds": 10}]
+    result = summarize(rows, {"example": {"bks": 100}})[0]
+    assert result["best_runtime_seconds"] == 10
+    assert result["mean_runtime_seconds"] == 20
+    assert result["std_runtime_seconds"] == 10
+    assert result["mean_gap_percent"] == 10
+    assert result["std_gap_percent"] == pytest.approx(math.sqrt(200))
+
+
 def test_post_step_resampling_does_not_backfill():
     from experiments.plots import sample_trace
     values = sample_trace([{"elapsed_seconds": 2, "best_cost": 10}, {"elapsed_seconds": 5, "best_cost": 8}], [0, 2, 4, 5, 10])

@@ -1,0 +1,54 @@
+{
+  "phase": "penalty",
+  "inputs": [
+    "results/penalty/inputs/medidrone_team_P0.json",
+    "results/penalty/inputs/medidrone_team_P150.json"
+  ],
+  "team_seed": 12836,
+  "seed_interpretation": "sum_four_digit_suffix_values: 2652 + 6873 + 3311 = 12836",
+  "minimum_cpu_fraction": null,
+  "cpu_retry_limit": 0,
+  "cpu_retry_rule": "Record CPU time; no CPU-based exclusion, retry or stopping. Equal wall-clock budgets apply.",
+  "seeds": [
+    2001,
+    2002,
+    2003,
+    2004,
+    2005,
+    2006,
+    2007,
+    2008,
+    2009,
+    2010
+  ],
+  "algorithms": [
+    "cw",
+    "ts",
+    "ga"
+  ],
+  "seconds_override": null,
+  "max_iters": null,
+  "budgets": {
+    "small_max_customers": 50,
+    "small_seconds": 30,
+    "large_seconds": 60
+  },
+  "parameters": {
+    "ga": {
+      "population_size": 30,
+      "elite_count": 2,
+      "attempt_factor": 20,
+      "crossover_rate": 0.9,
+      "mutation_rate": 0.1
+    },
+    "ts": {
+      "candidate_count": 15,
+      "tenure_min": 8,
+      "tenure_max": 8,
+      "penalty_initial": 1.0,
+      "penalty_min": 1e-06,
+      "penalty_max": 1000000.0,
+      "penalty_window": 10
+    }
+  }
+}

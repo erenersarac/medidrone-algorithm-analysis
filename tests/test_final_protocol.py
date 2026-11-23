@@ -9,6 +9,44 @@ from src.budget import BudgetExpired
 from src.instances import generate_instance, write_instance
 
 
+def test_cpu_guard_rejects_starved_run_and_accepts_busy_cpu():
+    with pytest.raises(ValueError, match="Insufficient CPU"):
+        run.check_cpu_allocation({"runtime_seconds": 30, "cpu_seconds": 12})
+    with pytest.raises(ValueError, match="Insufficient CPU"):
+        run.check_cpu_allocation({"runtime_seconds": 30, "cpu_seconds": None})
+    run.check_cpu_allocation({"runtime_seconds": 30, "cpu_seconds": 29.5})
+    run.check_cpu_allocation({"runtime_seconds": 0.001, "cpu_seconds": 0.0001})
+
+
+def test_analysis_rejects_saved_cpu_interference_before_plotting(tmp_path):
+    from experiments.analyze import check_saved_protocol
+    (tmp_path / "settings.json").write_text(json.dumps({"phase": "penalty", "minimum_cpu_fraction": 0.9}))
+    with pytest.raises(ValueError, match="Insufficient CPU"):
+        check_saved_protocol([{"runtime_seconds": 60, "cpu_seconds": 25}], tmp_path)
+
+
+def test_observational_cpu_logging_does_not_abort_or_retry(tmp_path, monkeypatch):
+    import csv
+    original = run.run_one
+    calls = []
+    def low_cpu(path, algorithm, seed, seconds, parameters, max_iters):
+        calls.append(seed)
+        row, solution, trace = original(path, algorithm, seed, seconds, parameters, 0)
+        row.update(runtime_seconds=seconds, cpu_seconds=seconds / 2, overrun_seconds=0)
+        return row, solution, trace
+    output = tmp_path / "observed"
+    monkeypatch.setattr(run, "run_one", low_cpu)
+    monkeypatch.setattr(sys, "argv", ["run", "--phase", "tuning", "--instances", "data/tiny/tiny_7.json",
+        "--algorithms", "ga", "--seeds", "1001", "--seconds", "2", "--output", str(output)])
+    run.main()
+    assert calls == [1001]
+    with (output / "runs.csv").open() as handle:
+        rows = list(csv.DictReader(handle))
+    assert len(rows) == 1 and float(rows[0]["cpu_seconds"]) == 1
+    assert json.loads((output / "settings.json").read_text())["minimum_cpu_fraction"] is None
+    assert not (output / "excluded_cpu.jsonl").exists()
+
+
 @pytest.mark.parametrize("team_count", [0, 2])
 def test_final_requires_exactly_one_team_input_before_creating_output(tmp_path, monkeypatch, team_count):
     config = json.loads(Path("configs/experiment.json").read_text())

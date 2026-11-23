@@ -1,0 +1,17 @@
+{"run_id": "A-n32-k5-cw-2001", "elapsed_seconds": 0.0005006249994039536, "iteration": 0, "best_cost": 842}
+{"run_id": "A-n32-k5-ts-2001", "elapsed_seconds": 0.00032308301888406277, "iteration": 0, "best_cost": 842}
+{"run_id": "A-n32-k5-ts-2001", "elapsed_seconds": 0.7315484159626067, "iteration": 33, "best_cost": 839}
+{"run_id": "A-n32-k5-ts-2001", "elapsed_seconds": 0.7566420829389244, "iteration": 34, "best_cost": 836}
+{"run_id": "A-n32-k5-ts-2001", "elapsed_seconds": 0.8065916250925511, "iteration": 36, "best_cost": 831}
+{"run_id": "A-n32-k5-ts-2001", "elapsed_seconds": 0.8324990828987211, "iteration": 37, "best_cost": 830}
+{"run_id": "A-n32-k5-ts-2001", "elapsed_seconds": 2.8054241659119725, "iteration": 91, "best_cost": 786}
+{"run_id": "A-n32-k5-ts-2001", "elapsed_seconds": 2.832680500112474, "iteration": 92, "best_cost": 785}
+{"run_id": "A-n32-k5-ts-2001", "elapsed_seconds": 2.857912665931508, "iteration": 93, "best_cost": 784}
+{"run_id": "A-n32-k5-ts-2002", "elapsed_seconds": 0.0005582920275628567, "iteration": 0, "best_cost": 842}
+{"run_id": "A-n32-k5-ts-2002", "elapsed_seconds": 1.299177624983713, "iteration": 33, "best_cost": 839}
+{"run_id": "A-n32-k5-ts-2002", "elapsed_seconds": 1.3239508331753314, "iteration": 34, "best_cost": 836}
+{"run_id": "A-n32-k5-ts-2002", "elapsed_seconds": 1.3731006670277566, "iteration": 36, "best_cost": 831}
+{"run_id": "A-n32-k5-ts-2002", "elapsed_seconds": 1.3976007502060384, "iteration": 37, "best_cost": 830}
+{"run_id": "A-n32-k5-ts-2002", "elapsed_seconds": 3.3777142921462655, "iteration": 91, "best_cost": 786}
+{"run_id": "A-n32-k5-ts-2002", "elapsed_seconds": 3.4050224581733346, "iteration": 92, "best_cost": 785}
+{"run_id": "A-n32-k5-ts-2002", "elapsed_seconds": 3.429288708139211, "iteration": 93, "best_cost": 784}

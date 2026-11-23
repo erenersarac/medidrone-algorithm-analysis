@@ -1,0 +1,27 @@
+{
+  "instance": "A-n32-k5",
+  "algorithm": "ts",
+  "seed": 4199,
+  "budget_seconds": 30,
+  "runtime_seconds": 30.000111542176455,
+  "cpu_seconds": 28.092042999999997,
+  "initialization_seconds": 0.0014317501336336136,
+  "first_feasible_seconds": 0.0011740829795598984,
+  "iterations": 1205,
+  "cost": 784,
+  "route_count": 5,
+  "parameters": "{\"candidate_count\": 15, \"max_iters\": null, \"penalty_initial\": 1.0, \"penalty_max\": 1000000.0, \"penalty_min\": 1e-06, \"penalty_window\": 10, \"tenure_max\": 8, \"tenure_min\": 8}",
+  "status": "ok",
+  "reason": "time_limit",
+  "overrun_seconds": 0.00011154217645525932,
+  "crossing_edges": null,
+  "crossing_routes": null,
+  "euclidean_cost": null,
+  "diagnostics": "{\"candidate_evaluations\": 1633976, \"compressed_start\": false, \"cw_cost\": 842, \"cw_routes\": 5, \"initial_overload\": 0, \"penalty_final\": 8.0, \"tabu_resets\": 0}",
+  "cpu_fraction": 0.9363979517378144,
+  "load_average": [
+    6.9072265625,
+    7.26416015625,
+    8.1201171875
+  ]
+}
