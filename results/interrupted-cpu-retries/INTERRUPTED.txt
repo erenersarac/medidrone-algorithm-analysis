@@ -1,5 +1,0 @@
-Stopped at 2026-11-22T18:41:08.778033+03:00 after exhausting the fixed CPU retry limit.
-Only the CW baseline was accepted. Four attempts at A-n32-k5 TS seed 2001 were CPU-ineligible.
-CPU fractions: [0.766849094856968, 0.7387472423688977, 0.7610704937824117, 0.7092800423238771].
-All attempts used the same input, seed, algorithm parameters and 30-second budget.
-No cost-based selection was performed. This incomplete batch is not a final result set.

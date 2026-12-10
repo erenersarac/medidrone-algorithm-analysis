@@ -1,5 +1,0 @@
-Interrupted at 2026-11-22T18:30:37.185772+03:00 by CPU guard while executing outside Desktop.
-Completed records: 35. Not a final result set; do not pool with other batches.
-Affected run: A-n45-k6-ga-2003. CPU fraction: 0.625835.
-Temporary-directory execution did not eliminate the scheduling interference.
-All raw records are preserved; no algorithm parameters or time budgets were changed.

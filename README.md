@@ -19,8 +19,8 @@ python -m pip install -r requirements.txt
 python -m pytest -q
 ```
 
-The existing `.venv` on the development machine is ready to use. The solvers use
-only the standard library; NumPy and Matplotlib are used for analysis and plots.
+The solvers use only the standard library; NumPy and Matplotlib are used for
+analysis and plots.
 
 ## Files
 
@@ -35,12 +35,19 @@ only the standard library; NumPy and Matplotlib are used for analysis and plots.
 
 The team seed is `2652 + 6873 + 3311 = 12836`: each four-digit suffix is treated
 as a number. The saved team instance has 100 customers, total demand 1521,
-capacity 100 and a fleet limit of 17. Parameter tuning is complete. Interrupted
-batches and launch setup records are preserved in `results/interrupted-*`, not
-pooled with final results. Final evaluation, the penalty comparison and complexity
-measurements are complete in `results/final/`, `results/penalty/` and
-`results/complexity/`.
-Directories named `smoke` or `pilot` contain implementation checks, not final results.
+capacity 100 and a fleet limit of 17. The completed studies are organized as follows:
+
+| Results directory | Contents |
+| --- | --- |
+| `final/` | Final comparisons, raw runs, routes, traces, tables and figures |
+| `tuning/` | Parameter sweeps, confirmation runs and frozen settings |
+| `complexity/` | Scaling measurements and delta versus full evaluation |
+| `penalty/` | Matched experiments with and without the Bosphorus penalty |
+| `exact/` | Exact solutions for the three tiny instances |
+
+Development checks and interrupted batches are archived outside the submission
+and remain available in Git history. They are not pooled with the completed studies.
+All recorded outcomes within the retained studies, including invalid ones, are kept.
 
 The final batch contains 160 valid GA/TS runs and eight CW baselines. The raw CW
 solution for A-n45-k6 uses seven routes against a limit of six, so it is recorded
@@ -110,7 +117,7 @@ To check a saved solution separately:
 
 ```bash
 python -m src.validate --instance data/tiny/tiny_7.json --solution results/exact/tiny_7.json
-python -m src.validate --instance data/benchmarks/A-n32-k5.vrp --solution results/smoke-initial/solutions.jsonl --run-id A-n32-k5-ts-42
+python -m src.validate --instance data/benchmarks/A-n32-k5.vrp --solution results/final/solutions.jsonl --run-id A-n32-k5-ts-2001
 ```
 
 The checker reads the raw instance itself and returns a nonzero exit status for
@@ -150,8 +157,9 @@ This is a controlled search over the listed settings, not a claim of globally
 optimal parameters. A-n32-k5 is used in both tuning and final evaluation.
 
 The recorded study contains 114 sweep runs and 24 fresh-seed confirmation runs,
-all independently valid. Selected settings are GA population 30, crossover 0.9,
-mutation 0.1 and two elites; TS tenure 8, 15 candidates and initial penalty 1.
+all independently valid. Selected settings are GA population 30, crossover 0.9
+and mutation 0.1; TS tenure 8, 15 candidates and initial penalty 1. The GA keeps
+two elites, a fixed design choice throughout tuning.
 Full comparisons are in `results/tuning/decisions.json`; the original settings
 remain in `results/tuning/baseline-*.json`. With fixed tenure, this TS has a
 deterministic search trajectory. Repeated seeded runs therefore measure timed
@@ -205,12 +213,12 @@ the tiny runs and other studies take additional time. Run timing experiments
 serially and avoid competing workloads when possible. Output folders must be new.
 Wall-clock stopping can change the last completed iteration between machines or
 runs; fixed seeds do not imply byte-identical timed results. The recorded hardware
-is an Apple M2 with eight physical cores and 8 GiB RAM (`results/hardware.txt`).
+is an Apple M2 with eight physical cores and 8 GiB RAM (`results/final/hardware.txt`).
 
 Generate the unsolved team-instance figure for M1 after generating the real data:
 
 ```bash
-python -m experiments.plots --kind instance --input data/team/medidrone_team.json --output results/team-instance.png
+python -m experiments.plots --kind instance --input data/team/medidrone_team.json --output results/final/figures/medidrone_team-instance.png
 ```
 
 Compare the crossing penalty on exactly the same customers and demands:
@@ -268,9 +276,4 @@ fixed-work sample, not worst-case complexity. GA's layered-Split share changes
 with size, falling from about 48% at n=50 to zero at n=400 and n=800; this changes
 the work done per generation. All GA/TS timing runs at n=400 and n=800, and TS
 at n=200, completed their iteration targets without finding a feasible solution.
-Their timings are retained, with feasibility recorded separately. The saved pilot
-uses fewer sizes/iterations and is only a check of this measurement path.
-
-The review checks in `results/review-*` include all four benchmarks and all three
-tiny inputs, parameter and penalty pipelines, and fixed-work sizes 50–800. They
-are development evidence, not the final ten-seed study or tuned parameters.
+Their timings are retained, with feasibility recorded separately.

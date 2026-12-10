@@ -1,2 +1,0 @@
-run_id,instance,algorithm,seed,budget_seconds,runtime_seconds,cpu_seconds,initialization_seconds,first_feasible_seconds,iterations,cost,route_count,parameters,status,reason,overrun_seconds,crossing_edges,crossing_routes,euclidean_cost,diagnostics
-A-n32-k5-cw-2001,A-n32-k5,cw,2001,30,0.0047152079641819,0.0017340000000000133,0.0047152079641819,0.004703124985098839,0,842,5,"{""max_iters"": null}",ok,completed,0.0,,,,"{""cpu_retries"": 0, ""cw_cost"": 842, ""cw_routes"": 5}"

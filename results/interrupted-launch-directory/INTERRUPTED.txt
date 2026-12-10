@@ -1,1 +1,0 @@
-Cancelled because the launcher used Desktop rather than the intended temporary working directory. 3 completed records are preserved and excluded from final analysis. This was a launch setup error, not a solver failure.

@@ -1,7 +1,0 @@
-Machine: arm64
-Processor: arm
-Logical CPUs: 8
-OS: macOS-26.0.1-arm64-arm-64bit
-CPU model: unavailable
-Physical cores: unavailable
-Memory bytes: unavailable
